@@ -1,0 +1,118 @@
+---
+import type { MarkName, ProjectStatus } from '@/types/portfolio';
+
+interface Props {
+  name: MarkName | 'brand';
+  status?: ProjectStatus;
+  size?: number;
+  /** Integration: draws this partner's mark overlapping by one module; shared cells overprint. */
+  overprint?: MarkName;
+  class?: string;
+}
+
+const { name, status = 'live', size = 48, overprint, class: className } = Astro.props;
+
+// Every mark is drawn on the same 3×3 module, one cell = [column, row].
+const cells: Record<MarkName | 'brand', Array<[number, number]>> = {
+  // A house in plan: roof, two walls, an open door.
+  hestia: [
+    [1, 0],
+    [0, 1],
+    [1, 1],
+    [2, 1],
+    [0, 2],
+    [2, 2],
+  ],
+  // An hourglass.
+  chronos: [
+    [0, 0],
+    [1, 0],
+    [2, 0],
+    [1, 1],
+    [0, 2],
+    [1, 2],
+    [2, 2],
+  ],
+  // Ascending bars.
+  las: [
+    [2, 0],
+    [1, 1],
+    [2, 1],
+    [0, 2],
+    [1, 2],
+    [2, 2],
+  ],
+  // Nodes joined through a centre.
+  nexus: [
+    [0, 0],
+    [2, 0],
+    [1, 1],
+    [0, 2],
+    [2, 2],
+  ],
+  // Client work: a frame around someone else's content.
+  client: [
+    [0, 0],
+    [1, 0],
+    [2, 0],
+    [0, 1],
+    [2, 1],
+    [0, 2],
+    [1, 2],
+    [2, 2],
+  ],
+  // V for Victor.
+  brand: [
+    [0, 0],
+    [2, 0],
+    [0, 1],
+    [2, 1],
+    [1, 2],
+  ],
+};
+
+const unit = 10;
+const inset = status === 'live' ? 0.5 : 1.25;
+const side = unit - inset * 2;
+
+// Overprint composite: own cells, partner cells shifted two columns, shared cells in a third tone.
+const key = ([x, y]: [number, number]) => `${x},${y}`;
+const own = new Set(cells[name].map(key));
+const partner = overprint ? cells[overprint].map(([x, y]): [number, number] => [x + 2, y]) : [];
+const partnerKeys = new Set(partner.map(key));
+const composite: Array<{ cell: [number, number]; tone: 'own' | 'partner' | 'shared' }> = [
+  ...cells[name].map((cell) => ({
+    cell,
+    tone: partnerKeys.has(key(cell)) ? ('shared' as const) : ('own' as const),
+  })),
+  ...partner
+    .filter((cell) => !own.has(key(cell)))
+    .map((cell) => ({ cell, tone: 'partner' as const })),
+];
+const columns = overprint ? 5 : 3;
+---
+
+<svg
+  class:list={['mark', `mark--${status}`, className]}
+  width={(size * columns) / 3}
+  height={size}
+  viewBox={`0 0 ${columns * 10} 30`}
+  aria-hidden="true"
+  focusable="false"
+>
+  {
+    composite.map(({ cell: [x, y], tone }, index) => (
+      <g
+        class={overprint ? `tone-${tone}` : undefined}
+        style={`--i:${index};--dx:${(1 - x) * 100}%;--dy:${(1 - y) * 100}%`}
+      >
+        <rect x={x * unit + inset} y={y * unit + inset} width={side} height={side} />
+        {status === 'academic' && (
+          <path
+            d={`M${x * unit + inset} ${y * unit + inset + side}L${x * unit + inset + side} ${y * unit + inset}`}
+          />
+        )}
+      </g>
+    ))
+  }
+</svg>

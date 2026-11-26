@@ -7,12 +7,12 @@ export const GET: APIRoute = () => {
     JSON.stringify({
       name: `${profile.displayName} — ${profile.role}`,
       short_name: profile.displayName,
-      description: `${profile.role} focado em APIs, integrações e produtos digitais.`,
+      description: `${profile.fullName} · ${profile.role}, backend focus.`,
       start_url: base,
       scope: base,
       display: 'standalone',
-      background_color: '#080b12',
-      theme_color: '#080b12',
+      background_color: '#f4f5f7',
+      theme_color: '#1f3cc4',
       icons: [
         {
           src: `${base}favicon.svg`,

@@ -1,0 +1,156 @@
+---
+import Icon from '@/components/ui/Icon.astro';
+
+export interface Command {
+  label: string;
+  hint: string;
+  href?: string;
+  action?: 'theme';
+  external?: boolean;
+}
+
+interface Props {
+  commands: Command[];
+  label: string;
+  shortLabel: string;
+  placeholder: string;
+  noResults: string;
+}
+
+const { commands, label, shortLabel, placeholder, noResults } = Astro.props;
+---
+
+<button class="command-trigger" type="button" data-command-open aria-haspopup="dialog">
+  <Icon name="search" size={18} />
+  <span class="command-trigger-label">{shortLabel}</span>
+  <kbd aria-hidden="true">⌘K</kbd>
+  <span class="sr-only">({label}, Ctrl+K)</span>
+</button>
+
+<dialog class="command" aria-label={label} data-command>
+  <div class="command-field">
+    <Icon name="search" size={20} />
+    <input
+      type="text"
+      role="combobox"
+      aria-expanded="true"
+      aria-controls="command-list"
+      aria-autocomplete="list"
+      aria-label={placeholder}
+      placeholder={placeholder}
+      autocomplete="off"
+      spellcheck="false"
+      data-command-input
+    />
+    <kbd aria-hidden="true">Esc</kbd>
+  </div>
+  <ul id="command-list" class="command-list" role="listbox" aria-label={label}>
+    {
+      commands.map((command, index) => (
+        <li
+          id={`command-option-${index}`}
+          class="command-option"
+          role="option"
+          aria-selected="false"
+          data-href={command.href}
+          data-action={command.action}
+          data-external={command.external ? '' : undefined}
+        >
+          <span>{command.label}</span>
+          <small>{command.hint}</small>
+        </li>
+      ))
+    }
+  </ul>
+  <p class="command-empty" role="status" data-command-empty hidden>{noResults}</p>
+</dialog>
+
+<script>
+  const dialog = document.querySelector<HTMLDialogElement>('[data-command]');
+  const input = dialog?.querySelector<HTMLInputElement>('[data-command-input]');
+  const empty = dialog?.querySelector<HTMLElement>('[data-command-empty]');
+  const options = Array.from(dialog?.querySelectorAll<HTMLLIElement>('[role="option"]') ?? []);
+  let returnFocus: HTMLElement | null = null;
+  let active = -1;
+
+  const visible = () => options.filter((option) => !option.hidden);
+
+  const setActive = (index: number) => {
+    const list = visible();
+    options.forEach((option) => option.setAttribute('aria-selected', 'false'));
+    active = list.length ? (index + list.length) % list.length : -1;
+    const current = list[active];
+    if (current) {
+      current.setAttribute('aria-selected', 'true');
+      current.scrollIntoView({ block: 'nearest' });
+      input?.setAttribute('aria-activedescendant', current.id);
+    } else {
+      input?.removeAttribute('aria-activedescendant');
+    }
+  };
+
+  const filter = () => {
+    const query = input?.value.trim().toLocaleLowerCase() ?? '';
+    options.forEach((option) => {
+      option.hidden = Boolean(query) && !option.textContent?.toLocaleLowerCase().includes(query);
+    });
+    if (empty) empty.hidden = visible().length > 0;
+    setActive(0);
+  };
+
+  const open = () => {
+    if (!dialog || dialog.open) return;
+    returnFocus = document.activeElement as HTMLElement | null;
+    if (input) input.value = '';
+    filter();
+    dialog.showModal();
+    input?.focus();
+  };
+
+  const run = (option: HTMLElement | undefined) => {
+    if (!option || !dialog) return;
+    dialog.close();
+    if (option.dataset.action === 'theme') {
+      window.dispatchEvent(new CustomEvent('portfolio:toggle-theme'));
+      return;
+    }
+    const href = option.dataset.href;
+    if (!href) return;
+    if ('external' in option.dataset) window.open(href, '_blank', 'noopener');
+    else window.location.href = href;
+  };
+
+  document
+    .querySelectorAll('[data-command-open]')
+    .forEach((button) => button.addEventListener('click', open));
+
+  window.addEventListener('keydown', (event) => {
+    if ((event.metaKey || event.ctrlKey) && event.key.toLocaleLowerCase() === 'k') {
+      event.preventDefault();
+      if (dialog?.open) dialog.close();
+      else open();
+    }
+  });
+
+  input?.addEventListener('input', filter);
+  input?.addEventListener('keydown', (event) => {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      setActive(active + (event.key === 'ArrowDown' ? 1 : -1));
+    } else if (event.key === 'Enter') {
+      event.preventDefault();
+      run(visible()[active]);
+    }
+  });
+
+  options.forEach((option) => {
+    option.addEventListener('click', () => run(option));
+    option.addEventListener('pointermove', () => setActive(visible().indexOf(option)));
+  });
+
+  // Clicking the backdrop (the dialog element itself, outside its content box) closes it.
+  dialog?.addEventListener('click', (event) => {
+    if (event.target === dialog) dialog.close();
+  });
+  dialog?.addEventListener('close', () => returnFocus?.focus());
+</script>

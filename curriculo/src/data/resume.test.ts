@@ -43,18 +43,19 @@ describe('resume data', () => {
     );
   });
 
-  it('prioritizes the data platform before the backend and AI projects', () => {
+  it('features the live products before the analytics platform', () => {
     expect(selectFeaturedProjects(pt).map(({ slug }) => slug)).toEqual([
+      'hestia',
+      'chronos',
       'las-monolith',
-      'hss-monolith',
-      'nexus',
     ]);
   });
 
-  it('positions the printable resume around backend and data engineering', () => {
+  it('positions the printable resume as full stack with a backend focus', () => {
     const resume = buildResumeData(en);
 
-    expect(resume.personal.role).toBe('Backend Software Engineer | Data & Cloud');
+    expect(resume.personal.role).toBe('Full Stack Software Engineer | Backend Focus');
+    expect(resume.experience[0]?.role).toBe('Founder & Software Engineer');
     expect(resume.skills.map(({ title }) => title)).toEqual([
       'Backend Engineering',
       'Databases & Data',
@@ -62,10 +63,11 @@ describe('resume data', () => {
       'Cloud & Infrastructure',
       'Architecture & Engineering',
       'AI & Automation',
-      'Complementary Frontend',
+      'Frontend',
     ]);
     expect(resume.experience[1]?.role).toBe('Full Stack Software Developer');
-    expect(resume.projects[0]?.technologies).toContain('Polars');
+    expect(resume.projects[0]?.technologies).toContain('Drizzle');
+    expect(resume.projects[2]?.technologies).toContain('Polars');
   });
 
   it('separates degrees, coursework, and languages by typed category', () => {

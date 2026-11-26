@@ -1,26 +1,66 @@
-import { expect, test, type Locator } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 
-async function waitForHydration(island: Locator) {
-  await expect.poll(() => island.evaluate((element) => element.hasAttribute('ssr'))).toBe(false);
-}
-
-test('presents the core portfolio content', async ({ page }) => {
+test('answers who, proof and next step in the first viewport', async ({ page }) => {
   await page.goto('/');
 
-  await expect(page).toHaveTitle(/Victor Heringer.*Backend Developer/);
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('Construo sistemas');
-  await expect(page.getByRole('heading', { name: 'Horizon Sales System' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'League Analysis System' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Nexus' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Web Horizon' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Agah Arquitetura' })).toBeVisible();
-  await expect(
-    page.getByRole('heading', { name: 'MBA em Data Science e Analytics' }),
-  ).toBeVisible();
-  await expect(page.getByAltText('Retrato profissional de Victor Heringer')).toBeVisible();
+  await expect(page).toHaveTitle(/Victor Alonso Heringer.*Full Stack/);
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(
+    'Engenheiro de Software Full Stack',
+  );
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('foco em backend');
+
+  const proof = page.locator('.proof-band');
+  await expect(proof.getByRole('link', { name: /Héstia/ })).toHaveAttribute(
+    'href',
+    'https://hestia.webhorizon.com.br',
+  );
+  await expect(proof.getByRole('link', { name: /Chronos/ })).toHaveAttribute(
+    'href',
+    'https://chronos.webhorizon.com.br',
+  );
+  await expect(proof.getByRole('link', { name: /GQUIM/ })).toBeVisible();
+
+  const hero = page.locator('.hero');
+  await expect(hero.getByRole('button', { name: 'Baixar currículo' })).toBeVisible();
+  await expect(hero.getByRole('link', { name: 'Ver projetos' })).toBeVisible();
+  await expect(hero.getByRole('link', { name: 'LinkedIn' })).toBeVisible();
+});
+
+test('presents the cases, client work and history', async ({ page }) => {
+  await page.goto('/');
+
+  for (const name of [
+    'Héstia',
+    'Chronos',
+    'League Analysis System',
+    'GQUIM',
+    'Agah Arquitetura',
+    'Web Horizon',
+    'Nexus',
+    'MBA em Data Science e Analytics',
+  ]) {
+    await expect(page.getByRole('heading', { name, exact: true }).first()).toBeVisible();
+  }
+  await expect(page.getByAltText('Retrato de Victor Alonso Heringer')).toBeVisible();
   await expect(
     page.getByRole('link', { name: 'victor.heringer@webhorizon.com.br' }),
   ).toHaveAttribute('href', 'mailto:victor.heringer@webhorizon.com.br');
+
+  const details = page.locator('.case-back').first();
+  await expect(details.getByText('Arquitetura', { exact: true })).toBeHidden();
+  await details.locator('summary').click();
+  await expect(details.getByText('Arquitetura', { exact: true })).toBeVisible();
+});
+
+test('keeps every section visible without JavaScript', async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  await page.goto('/');
+
+  await expect(page.getByRole('heading', { name: 'Experiência' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Vamos conversar sobre a vaga.' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Projetos' }).first()).toBeVisible();
+  await context.close();
 });
 
 test('has no horizontal overflow', async ({ page }) => {
@@ -34,38 +74,57 @@ test('has no horizontal overflow', async ({ page }) => {
   expect(dimensions.content).toBe(dimensions.viewport);
 });
 
-test('supports theme and command palette interactions', async ({ page }) => {
+test('toggles the theme', async ({ page }) => {
   await page.goto('/');
 
-  await page.getByRole('button', { name: 'Alternar tema' }).click();
-  await expect(page.locator('html')).toHaveAttribute('data-theme', /light|dark/);
+  const before = await page.locator('html').getAttribute('data-theme');
+  await page.getByRole('button', { name: 'Alternar tema claro/escuro' }).click();
+  await expect(page.locator('html')).not.toHaveAttribute('data-theme', before ?? '');
+});
 
-  await waitForHydration(page.locator('astro-island[component-export="CommandPalette"]'));
+test('runs the command palette from the keyboard and returns focus', async ({ page }) => {
+  await page.goto('/');
+
+  const trigger = page.locator('[data-command-open]');
+  await trigger.focus();
   await page.keyboard.press('Control+k');
-  await expect(page.getByRole('dialog', { name: 'Abrir busca e comandos' })).toBeVisible();
-  await page.getByPlaceholder('Navegue pelo portfólio…').fill('Projetos');
-  await expect(page.getByRole('button', { name: /Projetos/ })).toBeVisible();
+  const dialog = page.getByRole('dialog', { name: 'Buscar e navegar' });
+  await expect(dialog).toBeVisible();
+
+  const input = page.getByRole('combobox');
+  await expect(input).toBeFocused();
+  await input.fill('Exper');
+  await expect(page.getByRole('option', { name: /Experiência/ })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(trigger).toBeFocused();
+
+  await page.keyboard.press('Control+k');
+  await input.fill('Exper');
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/#experiencia$/);
 });
 
 test('serves the English version as a real route', async ({ page }) => {
   await page.goto('/en/');
 
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('I build systems');
-  await expect(
-    page.getByRole('button', { name: 'Download professional résumé as PDF' }).first(),
-  ).toContainText('Download résumé');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(
+    'Full Stack Software Engineer',
+  );
+  await expect(page.getByRole('button', { name: 'Download résumé' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Projects', exact: true })).toBeVisible();
 });
 
 test('opens the localized printable resume from the export button', async ({ page }) => {
   await page.goto('/');
 
-  const exportButton = page
-    .getByRole('button', { name: 'Exportar currículo profissional em PDF' })
-    .first();
-  await waitForHydration(
-    page.locator('astro-island[component-export="ExportResumeButton"]').first(),
-  );
+  // Locate by role in the hero: the accessible name changes while the résumé is preparing.
+  const exportButton = page.locator('.hero [data-export-resume]');
   const popupPromise = page.waitForEvent('popup');
 
   await exportButton.click();
@@ -83,18 +142,14 @@ test('shows accessible feedback when resume export cannot open', async ({ page }
   });
   await page.goto('/');
 
-  const exportButton = page
-    .getByRole('button', { name: 'Exportar currículo profissional em PDF' })
-    .first();
-  await waitForHydration(
-    page.locator('astro-island[component-export="ExportResumeButton"]').first(),
-  );
+  const exportButton = page.getByRole('button', { name: 'Baixar currículo' }).first();
   await exportButton.focus();
   await page.keyboard.press('Enter');
 
   await expect(
     page.getByRole('status').filter({ hasText: 'Não foi possível gerar' }),
   ).toBeVisible();
+  await expect(exportButton).toBeEnabled();
 });
 
 test('renders an ATS-oriented bilingual resume route', async ({ page }) => {

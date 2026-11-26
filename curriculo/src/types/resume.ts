@@ -1,4 +1,15 @@
-import type { EducationItem, Experience, Locale, Project, SkillGroup } from './portfolio';
+import type { EducationItem, Experience, Locale, SkillGroup } from './portfolio';
+
+export interface ResumeProject {
+  slug: string;
+  title: string;
+  kind: string;
+  url?: string;
+  description: string;
+  problem: string;
+  solution: string;
+  technologies: string[];
+}
 
 export interface ResumeLabels {
   summary: string;
@@ -37,14 +48,13 @@ export interface ResumeData {
   summary: string;
   skills: SkillGroup[];
   experience: Experience[];
-  projects: Project[];
+  projects: ResumeProject[];
   education: EducationItem[];
   courses: EducationItem[];
   languages: EducationItem[];
   labels: ResumeLabels;
   export: {
     label: string;
-    ariaLabel: string;
     preparing: string;
     error: string;
   };

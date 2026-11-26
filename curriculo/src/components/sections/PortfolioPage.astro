@@ -1,72 +1,63 @@
 ---
-import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import { Image, Picture } from 'astro:assets';
 
-import { CommandPalette } from '@/components/features/CommandPalette';
-import { ExportResumeButton } from '@/components/features/ExportResumeButton';
+import CommandPalette, { type Command } from '@/components/features/CommandPalette.astro';
+import ExportResumeButton from '@/components/features/ExportResumeButton.astro';
 import Icon from '@/components/ui/Icon.astro';
-import SectionHeading from '@/components/ui/SectionHeading.astro';
+import ProductMark from '@/components/ui/ProductMark.astro';
 import { profile } from '@/data/profile';
 import { buildResumeData } from '@/data/resume';
 import profileImage from '@/images/victor-heringer-portrait.png';
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import type { PortfolioContent } from '@/types/portfolio';
+import type { PortfolioContent, Project } from '@/types/portfolio';
 
 interface Props {
   content: PortfolioContent;
 }
 
 const { content } = Astro.props;
+const { hero, projects, ui } = content;
 const isPt = content.locale === 'pt';
 const base = import.meta.env.BASE_URL;
 const resume = buildResumeData(content);
 const resumeHref = `${base}${isPt ? 'resume/' : 'en/resume/'}?print=1`;
-const sectionIds = isPt
-  ? {
-      about: 'sobre',
-      projects: 'projetos',
-      experience: 'experiencia',
-      skills: 'competencias',
-      engineering: 'engenharia',
-      education: 'formacao',
-      contact: 'contato',
-    }
-  : {
-      about: 'about',
-      projects: 'projects',
-      experience: 'experience',
-      skills: 'capabilities',
-      engineering: 'engineering',
-      education: 'education',
-      contact: 'contact',
-    };
-
 const alternateHref = isPt ? `${base}en/` : base;
-const commands = [
-  ...content.navigation.map((item) => ({
-    label: item.label,
-    hint: isPt ? 'Navegar' : 'Navigate',
-    href: item.href,
+const homeHref = isPt ? base : `${base}en/`;
+const ids = isPt
+  ? { projects: 'projetos', experience: 'experiencia', education: 'formacao', contact: 'contato' }
+  : { projects: 'projects', experience: 'experience', education: 'education', contact: 'contact' };
+
+// Drop real screenshots into src/images/projects/<slug>.(png|jpg|webp); a placeholder plate
+// renders until one exists. Astro converts them to AVIF/WebP at build time.
+const screenshots = import.meta.glob<ImageMetadata>(
+  '/src/images/projects/*.{png,jpg,jpeg,webp,avif}',
+  { eager: true, import: 'default' },
+);
+const screenshotFor = (slug: string) =>
+  Object.entries(screenshots).find(([path]) => path.split('/').pop()?.startsWith(`${slug}.`))?.[1];
+
+const domain = (url: string) => url.replace(/^https?:\/\//, '').replace(/\/$/, '');
+const bySlug = (slug: string) => projects.items.find((item) => item.slug === slug);
+const featured = projects.items.filter((item) => item.tier === 'featured');
+const clients = projects.items.filter((item) => item.tier === 'client');
+const academic = projects.items.filter((item) => item.tier === 'academic');
+const live = [bySlug('hestia'), bySlug('chronos'), bySlug('gquim')].filter(
+  (item): item is Project => Boolean(item?.url),
+);
+
+const commands: Command[] = [
+  ...content.navigation.map((item) => ({ label: item.label, hint: ui.navigate, href: item.href })),
+  ...live.map((item) => ({
+    label: item.title,
+    hint: domain(item.url ?? ''),
+    href: item.url,
+    external: true,
   })),
-  {
-    label: isPt ? 'Alternar tema' : 'Toggle theme',
-    hint: isPt ? 'Aparência' : 'Appearance',
-    action: 'theme' as const,
-  },
-  {
-    label: content.alternateLanguageLabel,
-    hint: isPt ? 'Idioma' : 'Language',
-    href: alternateHref,
-  },
-  {
-    label: 'LinkedIn',
-    hint: isPt ? 'Perfil externo' : 'External profile',
-    href: profile.links.linkedin,
-  },
-  {
-    label: profile.email,
-    hint: isPt ? 'Enviar email' : 'Send email',
-    href: `mailto:${profile.email}`,
-  },
+  { label: ui.theme, hint: ui.appearance, action: 'theme' },
+  { label: content.alternateLanguageLabel, hint: ui.language, href: alternateHref },
+  { label: 'LinkedIn', hint: ui.externalProfile, href: profile.links.linkedin, external: true },
+  { label: profile.email, hint: content.contact.emailAction, href: `mailto:${profile.email}` },
 ];
 ---
 
@@ -74,522 +65,416 @@ const commands = [
   locale={content.locale}
   title={content.meta.title}
   description={content.meta.description}
+  jobTitle={hero.role}
 >
-  <a class="skip-link" href="#main-content">{content.ui.skipToContent}</a>
-  <div class="scroll-progress" data-scroll-progress aria-hidden="true"></div>
+  <a class="skip-link" href="#main-content">{ui.skipToContent}</a>
 
-  <header class="site-header">
-    <div class="header-inner container">
-      <a
-        class="brand"
-        href={isPt ? base : `${base}en/`}
-        aria-label={`${profile.displayName} — Home`}
-      >
-        <span class="brand-mark" aria-hidden="true">VH</span>
-        <span class="brand-copy">
-          <strong>{profile.displayName}</strong>
-          <small>{profile.role}</small>
-        </span>
+  <header class="masthead">
+    <div class="container masthead-inner">
+      <a class="brand" href={homeHref}>
+        <ProductMark name="brand" size={28} />
+        <span class="brand-name">{profile.displayName}</span>
       </a>
 
-      <nav
-        class="desktop-navigation"
-        aria-label={isPt ? 'Navegação principal' : 'Primary navigation'}
-      >
+      <nav class="site-nav" aria-label={ui.primaryNavigation} data-navigation id="site-nav">
         {content.navigation.map((item) => <a href={item.href}>{item.label}</a>)}
       </nav>
 
-      <div class="header-actions">
+      <div class="masthead-tools">
         <CommandPalette
-          client:load
           commands={commands}
-          label={content.ui.command}
-          placeholder={content.ui.commandPlaceholder}
-          noResults={content.ui.noResults}
+          label={ui.command}
+          shortLabel={ui.commandShort}
+          placeholder={ui.commandPlaceholder}
+          noResults={ui.noResults}
         />
-        <a class="language-switch" href={alternateHref} lang={isPt ? 'en' : 'pt-BR'}>
-          {isPt ? 'EN' : 'PT'}
-        </a>
-        <button
-          class="icon-button theme-toggle"
-          type="button"
-          data-theme-toggle
-          aria-label={content.ui.theme}
+        <a
+          class="tool-button language-switch"
+          href={alternateHref}
+          lang={isPt ? 'en' : 'pt-BR'}
+          hreflang={isPt ? 'en' : 'pt-BR'}
         >
-          <span class="theme-dark-icon"><Icon name="sun" size={18} /></span>
-          <span class="theme-light-icon"><Icon name="moon" size={18} /></span>
+          <span aria-hidden="true">{isPt ? 'EN' : 'PT'}</span>
+          <span class="sr-only">{content.alternateLanguageLabel}</span>
+        </a>
+        <button class="tool-button" type="button" data-theme-toggle aria-label={ui.theme}>
+          <span class="theme-icon-dark"><Icon name="sun" size={18} /></span>
+          <span class="theme-icon-light"><Icon name="moon" size={18} /></span>
         </button>
         <button
-          class="mobile-menu-button"
+          class="tool-button menu-button"
           type="button"
-          aria-label={content.ui.menu}
+          aria-label={ui.menu}
           aria-expanded="false"
-          aria-controls="mobile-navigation"
+          aria-controls="site-nav"
           data-menu-toggle
         >
-          <span></span><span></span>
+          <Icon name="menu" size={20} />
         </button>
       </div>
     </div>
-    <nav
-      id="mobile-navigation"
-      class="mobile-navigation container"
-      aria-label={isPt ? 'Navegação móvel' : 'Mobile navigation'}
-      data-navigation
-    >
-      {content.navigation.map((item) => <a href={item.href}>{item.label}</a>)}
-      <a href={alternateHref}>{content.alternateLanguageLabel}</a>
-    </nav>
   </header>
 
   <main id="main-content">
-    <section class="hero section-shell" aria-labelledby="hero-title">
-      <div class="hero-ambient" aria-hidden="true">
-        <div class="hero-orb hero-orb-one"></div>
-        <div class="hero-orb hero-orb-two"></div>
-        <div class="hero-grid"></div>
-      </div>
-      <div class="hero-content container">
-        <div class="hero-copy">
-          <p class="eyebrow hero-eyebrow"><span></span>{content.hero.eyebrow}</p>
-          <h1 id="hero-title">
-            {content.hero.title}
-            <span>{content.hero.accent}</span>
-          </h1>
-          <p class="hero-description">{content.hero.description}</p>
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="container hero-grid">
+        <div class="hero-id">
+          <p class="hero-name">{profile.fullName}</p>
+          <p class="hero-meta">
+            <span>{hero.location}</span>
+            <span class="hero-availability">{hero.availability}</span>
+          </p>
+        </div>
+        <Image
+          class="hero-portrait"
+          src={profileImage}
+          width={176}
+          height={176}
+          densities={[1, 2]}
+          quality={80}
+          format="webp"
+          alt={hero.portraitAlt}
+          loading="eager"
+          fetchpriority="high"
+        />
+
+        <h1 id="hero-title" class="hero-title">
+          {hero.role}<span class="sr-only">, </span>
+          <span class="hero-focus">{hero.focus}</span>
+        </h1>
+
+        <div class="hero-foot">
+          <div class="hero-lede">
+            <p class="hero-value">{hero.value}</p>
+            <p class="hero-stack">
+              <span class="sr-only">{hero.stackLabel}: </span>
+              {
+                hero.stack.map((item, index) => (
+                  <>
+                    {index > 0 && <span aria-hidden="true">·</span>}
+                    <span>{item}</span>
+                  </>
+                ))
+              }
+            </p>
+          </div>
+
           <div class="hero-actions">
-            <a class="button button-primary" href={`#${sectionIds.projects}`}>
-              {content.hero.primaryCta}<Icon name="arrow-up-right" size={18} />
-            </a>
-            <a class="button button-secondary" href={`#${sectionIds.contact}`}>
-              {content.hero.secondaryCta}
-            </a>
             <ExportResumeButton
-              client:load
               href={resumeHref}
               label={resume.export.label}
-              ariaLabel={resume.export.ariaLabel}
               preparingLabel={resume.export.preparing}
               errorLabel={resume.export.error}
             />
-          </div>
-          <div class="hero-meta">
-            <span>{content.hero.location}</span>
-            <span class="availability"><i></i>{content.hero.availability}</span>
-          </div>
-        </div>
-
-        <aside
-          class="profile-card"
-          aria-label={isPt ? 'Perfil profissional' : 'Professional profile'}
-        >
-          <div class="profile-image-wrap">
-            <Image
-              src={profileImage}
-              width={400}
-              height={400}
-              quality={82}
-              format="webp"
-              alt={isPt
-                ? `Retrato profissional de ${profile.displayName}`
-                : `Professional portrait of ${profile.displayName}`}
-              loading="eager"
-              fetchpriority="high"
-            />
-            <div class="profile-image-shine" aria-hidden="true"></div>
-          </div>
-          <div class="profile-card-copy">
-            <span class="profile-status"><i></i>{isPt ? 'Open to work' : 'Open to work'}</span>
-            <p>{profile.fullName}</p>
-            <small>{isPt ? 'Backend · APIs · Integrações' : 'Backend · APIs · Integrations'}</small>
-          </div>
-          <div class="profile-socials">
-            <a href={profile.links.linkedin} target="_blank" rel="noreferrer" aria-label="LinkedIn"
-              ><Icon name="linkedin" size={18} /></a
+            <a class="button button--secondary" href={`#${ids.projects}`}>
+              {hero.projectsCta}
+              <Icon name="arrow-down" size={18} />
+            </a>
+            <a
+              class="button button--secondary"
+              href={profile.links.linkedin}
+              target="_blank"
+              rel="noreferrer"
             >
-            <a href={`mailto:${profile.email}`} aria-label={isPt ? 'Enviar email' : 'Send email'}>
-              <Icon name="mail" size={19} />
+              <Icon name="linkedin" size={18} />
+              LinkedIn
             </a>
           </div>
-        </aside>
+        </div>
       </div>
-      <a
-        class="scroll-cue"
-        href={`#${sectionIds.about}`}
-        aria-label={isPt ? 'Rolar para o conteúdo' : 'Scroll to content'}
-      >
-        <span></span>{isPt ? 'Explorar' : 'Explore'}
-      </a>
-    </section>
 
-    <section id={sectionIds.about} class="section-shell overview-section">
-      <div class="container">
-        <div class="overview-grid">
-          <SectionHeading
-            eyebrow={content.overview.eyebrow}
-            title={content.overview.title}
-            description={content.overview.description}
-          />
-          <div
-            class="metrics-grid reveal"
-            aria-label={isPt ? 'Resumo em números' : 'Profile in numbers'}
-          >
+      <div class="proof-band">
+        <div class="container">
+          <h2 class="sr-only">{hero.proofTitle}</h2>
+          <ul class="proof-list">
             {
-              content.overview.metrics.map((metric) => (
-                <div class="metric">
-                  <strong>{metric.value}</strong>
-                  <span>{metric.label}</span>
-                </div>
-              ))
+              live.map((item) => {
+                const partner = item.integratesWith ? bySlug(item.integratesWith) : undefined;
+                return (
+                  <li>
+                    <a class="proof-item" href={item.url} target="_blank" rel="noreferrer">
+                      <ProductMark name={item.mark} overprint={partner?.mark} size={52} />
+                      <span class="proof-copy">
+                        <strong>{item.title}</strong>
+                        <span>{item.proof}</span>
+                        <span class="proof-domain">
+                          {domain(item.url ?? '')}
+                          <Icon name="arrow-up-right" size={16} />
+                        </span>
+                      </span>
+                    </a>
+                  </li>
+                );
+              })
             }
-          </div>
+          </ul>
         </div>
       </div>
     </section>
 
-    <section id={sectionIds.projects} class="section-shell projects-section">
+    <section id={ids.projects} class="section" aria-labelledby="projects-title">
       <div class="container">
-        <SectionHeading
-          eyebrow={content.projects.eyebrow}
-          title={content.projects.title}
-          description={content.projects.description}
-        />
+        <header class="section-head">
+          <h2 id="projects-title">{projects.title}</h2>
+          <p>{projects.description}</p>
+        </header>
 
-        <div class="projects-list">
+        <div class="cases">
           {
-            content.projects.items.map((project, index) => (
-              <article class="project-card reveal">
-                <div
-                  class:list={[
-                    'project-visual',
-                    !project.image && 'project-visual-architecture',
-                    `project-visual-${project.slug}`,
-                  ]}
-                >
-                  {project.image ? (
-                    <img
-                      src={`${base}${project.image}`}
-                      width="1440"
-                      height="900"
-                      loading="lazy"
-                      decoding="async"
-                      alt={
-                        isPt
-                          ? `Interface do projeto ${project.title}`
-                          : `${project.title} project interface`
-                      }
-                    />
-                  ) : project.slug === 'agah-arquitetura' ? (
-                    <div class="architecture-art" aria-hidden="true">
-                      <div class="architecture-mark">agah</div>
-                      <div class="architecture-lines" />
-                      <span>architecture / space / form</span>
-                    </div>
-                  ) : project.slug === 'las-monolith' ? (
-                    <div class="system-art system-art-las" aria-hidden="true">
-                      <div class="system-art-heading">
-                        <span>LAS</span>
-                        <small>analytics / scouting / preparation</small>
+            featured.map((project) => {
+              const shot = screenshotFor(project.slug);
+              return (
+                <article class="case" aria-labelledby={`case-${project.slug}`}>
+                  <figure class="case-media">
+                    {shot ? (
+                      <Picture
+                        src={shot}
+                        formats={['avif', 'webp']}
+                        widths={[640, 960, 1280, 1600]}
+                        sizes="(min-width: 64rem) 58vw, 100vw"
+                        alt={`${projects.screenshotAlt}: ${project.title}`}
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    ) : (
+                      <div class:list={['case-plate', `case-plate--${project.status}`]}>
+                        <ProductMark name={project.mark} status={project.status} size={120} />
+                        <span>{project.url ? domain(project.url) : project.title}</span>
                       </div>
-                      <div class="system-modules">
-                        <span>Scouting</span>
-                        <span>Draft</span>
-                        <span>Roster</span>
-                        <span>Metrics</span>
-                      </div>
-                      <div class="system-core">
-                        <span>FastAPI</span>
-                        <i />
-                        <span>PostgreSQL</span>
-                      </div>
-                    </div>
-                  ) : project.slug === 'nexus' ? (
-                    <div class="system-art system-art-nexus" aria-hidden="true">
-                      <div class="system-art-heading">
-                        <span>NEXUS</span>
-                        <small>AI / memory / planning</small>
-                      </div>
-                      <div class="system-modules">
-                        <span>Plans</span>
-                        <span>Agents</span>
-                        <span>Memory</span>
-                        <span>Kanban</span>
-                      </div>
-                      <div class="system-core">
-                        <span>Fastify</span>
-                        <i />
-                        <span>Gemini</span>
-                      </div>
-                    </div>
-                  ) : (
-                    <div class="system-art" aria-hidden="true">
-                      <div class="system-art-heading">
-                        <span>HSS</span>
-                        <small>modular / multi-tenant / platform</small>
-                      </div>
-                      <div class="system-modules">
-                        <span>CRM</span>
-                        <span>Workflow</span>
-                        <span>Forms</span>
-                        <span>Approvals</span>
-                      </div>
-                      <div class="system-core">
-                        <span>Fastify API</span>
-                        <i />
-                        <span>PostgreSQL</span>
-                      </div>
-                    </div>
-                  )}
-                  <div class="browser-chrome" aria-hidden="true">
-                    <span />
-                    <span />
-                    <span />
-                    <small>{project.url ?? project.slug}</small>
-                  </div>
-                  <span class="project-number">0{index + 1}</span>
-                </div>
+                    )}
+                  </figure>
 
-                <div class="project-content">
-                  <div class="project-heading">
-                    <div>
-                      <p class="eyebrow">
-                        <span />
-                        {project.eyebrow}
-                      </p>
-                      <h3>{project.title}</h3>
-                    </div>
-                    <span class="status-pill">
-                      <i />
-                      {project.status}
-                    </span>
-                  </div>
-                  <p class="project-description">{project.description}</p>
-                  <div class="project-details">
-                    <div>
-                      <small>{isPt ? 'Problema' : 'Problem'}</small>
-                      <p>{project.problem}</p>
-                    </div>
-                    <div>
-                      <small>{isPt ? 'Solução' : 'Solution'}</small>
-                      <p>{project.solution}</p>
-                    </div>
-                    <div>
-                      <small>{isPt ? 'Arquitetura' : 'Architecture'}</small>
-                      <p>{project.architecture}</p>
-                    </div>
-                    <div>
-                      <small>{isPt ? 'Resultado' : 'Outcome'}</small>
-                      <p>{project.outcome}</p>
-                    </div>
-                  </div>
-                  <div class="project-footer">
-                    <ul class="tech-list" aria-label={isPt ? 'Tecnologias' : 'Technologies'}>
-                      {project.technologies.map((technology) => (
-                        <li>{technology}</li>
-                      ))}
-                    </ul>
+                  <div class="case-body">
+                    <header class="case-head">
+                      <ProductMark name={project.mark} status={project.status} size={40} />
+                      <div>
+                        <h3 id={`case-${project.slug}`}>{project.title}</h3>
+                        <p class="case-kind">
+                          {project.kind}
+                          <span class:list={['status', `status--${project.status}`]}>
+                            {project.statusLabel}
+                          </span>
+                        </p>
+                      </div>
+                    </header>
+
+                    <p class="case-summary">{project.summary}</p>
+
+                    <dl class="case-face">
+                      <div>
+                        <dt>{projects.problemLabel}</dt>
+                        <dd>{project.problem}</dd>
+                      </div>
+                      <div>
+                        <dt>{projects.outcomeLabel}</dt>
+                        <dd>{project.outcome}</dd>
+                      </div>
+                    </dl>
+
+                    <details class="case-back">
+                      <summary>{projects.detailsLabel}</summary>
+                      <div class="case-back-body">
+                        <dl>
+                          {project.details?.map((detail) => (
+                            <div>
+                              <dt>{detail.label}</dt>
+                              <dd>{detail.text}</dd>
+                            </div>
+                          ))}
+                          <div>
+                            <dt>{projects.stackLabel}</dt>
+                            <dd>
+                              <ul class="tags">
+                                {project.technologies.map((technology) => (
+                                  <li>{technology}</li>
+                                ))}
+                              </ul>
+                            </dd>
+                          </div>
+                        </dl>
+                      </div>
+                    </details>
+
                     {project.url ? (
-                      <a href={project.url} target="_blank" rel="noreferrer" class="text-link">
-                        {content.projects.viewProject}
-                        <Icon name="arrow-up-right" size={17} />
+                      <a class="case-link" href={project.url} target="_blank" rel="noreferrer">
+                        {projects.visitLabel} {domain(project.url)}
+                        <Icon name="arrow-up-right" size={18} />
                       </a>
                     ) : (
-                      <span class="offline-label">
-                        {project.note ?? content.projects.offlineLabel}
-                      </span>
+                      <p class="case-private">{projects.privateLabel}</p>
                     )}
                   </div>
-                </div>
-              </article>
-            ))
-          }
-        </div>
-      </div>
-    </section>
-
-    <section id={sectionIds.experience} class="section-shell experience-section">
-      <div class="container">
-        <SectionHeading eyebrow={content.experience.eyebrow} title={content.experience.title} />
-        <div class="timeline">
-          {
-            content.experience.items.map((item, index) => (
-              <article class="timeline-item reveal">
-                <div class="timeline-index" aria-hidden="true">
-                  0{index + 1}
-                </div>
-                <div class="timeline-meta">
-                  <p>{item.period}</p>
-                  <span>{item.company}</span>
-                </div>
-                <div class="timeline-content">
-                  <h3>{item.role}</h3>
-                  <p>{item.description}</p>
-                  <ul class="impact-list">
-                    {item.highlights.map((highlight) => (
-                      <li>
-                        <Icon name="check" size={17} />
-                        {highlight}
-                      </li>
-                    ))}
-                  </ul>
-                  <ul class="tech-list">
-                    {item.technologies.map((technology) => (
-                      <li>{technology}</li>
-                    ))}
-                  </ul>
-                </div>
-              </article>
-            ))
-          }
-        </div>
-      </div>
-    </section>
-
-    <section id={sectionIds.skills} class="section-shell skills-section">
-      <div class="container">
-        <SectionHeading
-          eyebrow={content.skills.eyebrow}
-          title={content.skills.title}
-          description={content.skills.description}
-        />
-        <div class="skills-grid">
-          {
-            content.skills.items.map((group, index) => (
-              <article class="skill-card reveal" style={`--delay: ${index * 50}ms`}>
-                <span class="skill-index">0{index + 1}</span>
-                <h3>{group.title}</h3>
-                <p>{group.description}</p>
-                <ul>
-                  {group.skills.map((skill) => (
-                    <li>{skill}</li>
-                  ))}
-                </ul>
-              </article>
-            ))
-          }
-        </div>
-      </div>
-    </section>
-
-    <section id={sectionIds.engineering} class="section-shell architecture-section">
-      <div class="container">
-        <div class="architecture-intro">
-          <SectionHeading
-            eyebrow={content.architecture.eyebrow}
-            title={content.architecture.title}
-            description={content.architecture.description}
-          />
-          <div class="principles">
-            {
-              content.architecture.principles.map((principle, index) => (
-                <article class="principle reveal">
-                  <span>0{index + 1}</span>
-                  <div>
-                    <h3>{principle.title}</h3>
-                    <p>{principle.description}</p>
-                  </div>
                 </article>
-              ))
-            }
-          </div>
+              );
+            })
+          }
         </div>
-        <div
-          class="architecture-diagram reveal"
-          aria-label={isPt ? 'Fluxo de arquitetura de software' : 'Software architecture flow'}
-        >
-          <div class="diagram-header">
-            <p>system.flow</p>
-            <span>{isPt ? 'Responsabilidades explícitas' : 'Explicit responsibilities'}</span>
-          </div>
-          <ol>
+
+        <div class="work-group">
+          <h3>{projects.clientsTitle}</h3>
+          <ul class="work-list">
             {
-              content.architecture.flow.map((step, index) => (
-                <li>
-                  <small>{String(index + 1).padStart(2, '0')}</small>
-                  <strong>{step}</strong>
-                  {index < content.architecture.flow.length - 1 && (
-                    <span aria-hidden="true">→</span>
-                  )}
+              clients.map((project) => {
+                const partner = project.integratesWith ? bySlug(project.integratesWith) : undefined;
+                return (
+                  <li class="work-row">
+                    <ProductMark name={project.mark} status={project.status} size={32} />
+                    <div class="work-title">
+                      <h4>{project.title}</h4>
+                      <p>{project.kind}</p>
+                    </div>
+                    <div class="work-summary">
+                      <p>{project.summary}</p>
+                      {partner && (
+                        <p class="work-integration">
+                          <ProductMark name={partner.mark} size={16} />
+                          {projects.integrationLabel} {partner.title}
+                        </p>
+                      )}
+                      <p class="work-stack">{project.technologies.join(' · ')}</p>
+                    </div>
+                    {project.url && (
+                      <a class="work-link" href={project.url} target="_blank" rel="noreferrer">
+                        {domain(project.url)}
+                        <Icon name="arrow-up-right" size={16} />
+                      </a>
+                    )}
+                  </li>
+                );
+              })
+            }
+          </ul>
+        </div>
+
+        <div class="work-group work-group--quiet">
+          <h3>{projects.academicTitle}</h3>
+          <ul class="work-list">
+            {
+              academic.map((project) => (
+                <li class="work-row">
+                  <ProductMark name={project.mark} status={project.status} size={32} />
+                  <div class="work-title">
+                    <h4>{project.title}</h4>
+                    <p>{project.kind}</p>
+                  </div>
+                  <div class="work-summary">
+                    <p>{project.summary}</p>
+                    <p class="work-stack">{project.technologies.join(' · ')}</p>
+                  </div>
                 </li>
               ))
             }
-          </ol>
-          <div class="diagram-pulse" aria-hidden="true"></div>
+          </ul>
         </div>
       </div>
     </section>
 
-    <section id={sectionIds.education} class="section-shell education-section">
+    <section id={ids.experience} class="section section--rule" aria-labelledby="experience-title">
       <div class="container">
-        <SectionHeading eyebrow={content.education.eyebrow} title={content.education.title} />
-        <div class="education-list">
+        <header class="section-head">
+          <h2 id="experience-title">{content.experience.title}</h2>
+        </header>
+        <ol class="ledger">
           {
-            content.education.items.map((item) => (
-              <article class="education-item reveal">
-                <div>
-                  <span>{item.period}</span>
-                  <h3>{item.title}</h3>
+            content.experience.items.map((item) => (
+              <li class="ledger-row">
+                <p class="ledger-period">{item.period}</p>
+                <div class="ledger-main">
+                  <h3>{item.company}</h3>
+                  <p class="ledger-role">{item.role}</p>
                 </div>
-                <div>
-                  <strong>{item.institution}</strong>
+                <div class="ledger-detail">
                   <p>{item.description}</p>
+                  <ul class="ledger-points">
+                    {item.highlights.map((highlight) => (
+                      <li>{highlight}</li>
+                    ))}
+                  </ul>
+                  <p class="work-stack">{item.technologies.join(' · ')}</p>
                 </div>
-              </article>
+              </li>
             ))
           }
-        </div>
+        </ol>
       </div>
     </section>
 
-    <section id={sectionIds.contact} class="section-shell contact-section">
-      <div class="contact-orb" aria-hidden="true"></div>
+    <section id={ids.education} class="section section--rule" aria-labelledby="education-title">
+      <div class="container">
+        <header class="section-head">
+          <h2 id="education-title">{content.education.title}</h2>
+        </header>
+        <ul class="ledger">
+          {
+            content.education.items.map((item) => (
+              <li class="ledger-row">
+                <p class="ledger-period">{item.period}</p>
+                <div class="ledger-main">
+                  <h3>{item.title}</h3>
+                  <p class="ledger-role">{item.institution}</p>
+                </div>
+                <div class="ledger-detail">
+                  <p>{item.description}</p>
+                </div>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </section>
+
+    <section id={ids.contact} class="contact" aria-labelledby="contact-title">
       <div class="container contact-inner">
-        <p class="eyebrow reveal"><span></span>{content.contact.eyebrow}</p>
-        <h2 class="reveal">{content.contact.title}</h2>
-        <p class="contact-description reveal">{content.contact.description}</p>
-        <div class="contact-actions reveal">
-          <a class="button button-primary" href={`mailto:${profile.email}`}>
-            <Icon name="mail" size={19} />{content.contact.emailAction}
+        <h2 id="contact-title">{content.contact.title}</h2>
+        <p class="contact-description">{content.contact.description}</p>
+        <div class="contact-actions">
+          <ExportResumeButton
+            href={resumeHref}
+            label={resume.export.label}
+            preparingLabel={resume.export.preparing}
+            errorLabel={resume.export.error}
+            variant="on-accent"
+          />
+          <a
+            class="button button--on-accent-secondary"
+            href={profile.links.linkedin}
+            target="_blank"
+            rel="noreferrer"
+          >
+            <Icon name="linkedin" size={18} />
+            LinkedIn
           </a>
+          <a class="button button--on-accent-secondary" href={`mailto:${profile.email}`}>
+            <Icon name="mail" size={18} />
+            {content.contact.emailAction}
+          </a>
+        </div>
+        <div class="contact-email">
+          <a href={`mailto:${profile.email}`}>{profile.email}</a>
           <button
-            class="button button-secondary"
+            class="copy-button"
             type="button"
             data-copy-email
             data-email={profile.email}
             data-copied={content.contact.copied}
+            data-failed={content.contact.copyFailed}
           >
-            <Icon name="copy" size={18} />{content.contact.copyAction}
+            <Icon name="copy" size={16} />
+            <span data-copy-label>{content.contact.copyAction}</span>
           </button>
-          <ExportResumeButton
-            client:visible
-            href={resumeHref}
-            label={resume.export.label}
-            ariaLabel={resume.export.ariaLabel}
-            preparingLabel={resume.export.preparing}
-            errorLabel={resume.export.error}
-          />
+          <span class="sr-only" role="status" aria-live="polite" data-copy-status></span>
         </div>
-        <a class="contact-email reveal" href={`mailto:${profile.email}`}>
-          {profile.email}
-        </a>
       </div>
     </section>
   </main>
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <div>
-        <span class="brand-mark" aria-hidden="true">VH</span>
-        <p>© {new Date().getFullYear()} {profile.displayName}. {content.ui.footer}</p>
-      </div>
-      <nav aria-label={isPt ? 'Links sociais' : 'Social links'}>
+      <p>© {new Date().getFullYear()} {profile.fullName} · {ui.footer}</p>
+      <nav aria-label={ui.socialLinks}>
         <a href={profile.links.linkedin} target="_blank" rel="noreferrer">LinkedIn</a>
-        <a href={`mailto:${profile.email}`}>Email</a>
+        <a href={`mailto:${profile.email}`}>E-mail</a>
       </nav>
     </div>
   </footer>
-
-  <button class="back-to-top" type="button" data-back-to-top aria-label={content.ui.backToTop}>
-    <Icon name="arrow-up" size={19} />
-  </button>
 </BaseLayout>

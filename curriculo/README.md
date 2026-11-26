@@ -1,11 +1,12 @@
 # Victor Heringer — Portfolio
 
-Portfólio profissional bilíngue de Victor Alonso Heringer, Backend Developer em Vitória, Brasil. O projeto foi reconstruído como um produto estático, acessível e de alto desempenho.
+Portfólio profissional bilíngue de Victor Alonso Heringer, Engenheiro de Software Full Stack com foco em backend, em Vitória, Brasil. O projeto foi reconstruído como um produto estático, acessível e de alto desempenho.
 
 ## Stack
 
 - Astro para geração estática, metadata e composição das páginas.
-- React somente na command palette interativa.
+- Nenhum framework de UI no cliente: ⌘K, exportação do currículo, tema e menu são scripts pequenos em Astro.
+- Fonte Archivo (variável, SIL Open Font License) servida de `public/fonts/`.
 - TypeScript em modo estrito para contratos de conteúdo e componentes.
 - CSS nativo com design tokens e temas configuráveis.
 - Vitest e Playwright para testes.
@@ -16,16 +17,16 @@ Portfólio profissional bilíngue de Victor Alonso Heringer, Backend Developer e
 ```text
 src/
 ├── components/
-│   ├── features/        # Ilhas interativas, como a command palette
+│   ├── features/        # Comportamentos interativos: command palette e exportação do currículo
 │   ├── resume/          # Documento semântico e imprimível do currículo
 │   ├── sections/        # Composição das páginas
 │   └── ui/              # Primitivos visuais reutilizáveis
 ├── data/                # Conteúdo tipado em português e inglês
 ├── layouts/             # Documento, SEO, schema e comportamento global
 ├── pages/               # Portfólio e currículo em português e inglês
+├── images/projects/     # Prints dos produtos (<slug>.png), convertidos para AVIF/WebP no build
 ├── styles/              # Design system e responsividade
-├── types/               # Contratos de domínio
-└── utils/               # Funções puras e testáveis
+└── types/               # Contratos de domínio
 ```
 
 O conteúdo é independente dos componentes:
@@ -38,18 +39,19 @@ Para atualizar informações profissionais, altere essas fontes tipadas. A pági
 
 ## Decisões importantes
 
-### Astro com React islands
+### Astro estático, sem ilhas React
 
-O conteúdo principal não precisa de hidratação. Astro entrega HTML pronto, enquanto React é carregado apenas para a command palette.
+O conteúdo é HTML pronto. A command palette usa `<dialog>` nativo (foco preso, Esc e retorno de foco vêm do navegador) com navegação por setas e Enter; a exportação do currículo, o tema e o menu são scripts curtos. O React foi removido em novembro de 2026: eram ~57 KB gzip para dois controles.
 
-Benefícios:
+Trade-off: comportamento interativo novo deve continuar pequeno; se surgir estado complexo, reavaliar uma ilha.
 
-- menor JavaScript inicial;
-- melhor LCP e SEO;
-- menos estados e efeitos no runtime;
-- interatividade preservada onde agrega valor.
+### Identidade visual
 
-Trade-off: componentes Astro e React convivem na base, exigindo limites explícitos entre conteúdo estático e estado interativo.
+Programa de identidade modular: um módulo 3×3 gera a marca de cada produto (cheia = no ar, contorno = em desenvolvimento, hachurada = acadêmico), um cobalto chapado ocupa campos inteiros e a tipografia é a Archivo em largura expandida. A direção está registrada em `../.impeccable/surfaces/` e o sistema em `../DESIGN.md`.
+
+### Prints dos projetos
+
+Salve os prints em `src/images/projects/` com o slug do projeto como nome (`hestia.png`, `chronos.png`, `las-monolith.png`), em 16:10 (1600×1000). Enquanto não existirem, a página mostra uma placa com a marca do produto.
 
 ### Currículo em HTML e CSS de impressão
 

@@ -1,0 +1,60 @@
+---
+import Icon from '@/components/ui/Icon.astro';
+
+interface Props {
+  href: string;
+  label: string;
+  preparingLabel: string;
+  errorLabel: string;
+  variant?: 'primary' | 'on-accent';
+}
+
+const { href, label, preparingLabel, errorLabel, variant = 'primary' } = Astro.props;
+---
+
+<span class="export-resume">
+  <button
+    class:list={['button', `button--${variant}`]}
+    type="button"
+    data-export-resume
+    data-href={href}
+    data-label={label}
+    data-preparing={preparingLabel}
+    data-error={errorLabel}
+  >
+    <Icon name="download" size={18} />
+    <span data-export-label>{label}</span>
+  </button>
+  <span class="export-resume-status" role="status" aria-live="polite" data-export-status></span>
+</span>
+
+<script>
+  document.querySelectorAll<HTMLButtonElement>('[data-export-resume]').forEach((button) => {
+    const label = button.querySelector<HTMLElement>('[data-export-label]');
+    const status = button.parentElement?.querySelector<HTMLElement>('[data-export-status]');
+    const reset = () => {
+      button.disabled = false;
+      button.removeAttribute('aria-busy');
+      if (label) label.textContent = button.dataset.label ?? '';
+    };
+
+    button.addEventListener('click', () => {
+      if (button.disabled) return;
+      button.disabled = true;
+      button.setAttribute('aria-busy', 'true');
+      if (label) label.textContent = button.dataset.preparing ?? '';
+      if (status) status.textContent = '';
+
+      // Open synchronously inside the click so popup blockers allow it; the résumé route prints itself.
+      const resumeWindow = window.open('about:blank', '_blank');
+      if (!resumeWindow) {
+        if (status) status.textContent = button.dataset.error ?? '';
+        reset();
+        return;
+      }
+      resumeWindow.opener = null;
+      resumeWindow.location.replace(button.dataset.href ?? '');
+      window.setTimeout(reset, 1200);
+    });
+  });
+</script>

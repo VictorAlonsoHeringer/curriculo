@@ -5,20 +5,40 @@ export interface NavigationItem {
   href: string;
 }
 
+/** Status is drawn in the product mark (solid / outline / hatched) and always written out too. */
+export type ProjectStatus = 'live' | 'development' | 'academic';
+
+/** featured: full case passage · client: compact row · academic: low-emphasis row. */
+export type ProjectTier = 'featured' | 'client' | 'academic';
+
+/** Mark names map to modular 3×3 glyphs in ProductMark.astro. */
+export type MarkName = 'hestia' | 'chronos' | 'las' | 'nexus' | 'client';
+
+export interface ProjectDetail {
+  label: string;
+  text: string;
+}
+
 export interface Project {
   slug: string;
   title: string;
-  eyebrow: string;
-  description: string;
-  problem: string;
-  solution: string;
-  architecture: string;
-  outcome: string;
+  tier: ProjectTier;
+  mark: MarkName;
+  status: ProjectStatus;
+  statusLabel: string;
+  kind: string;
+  summary: string;
+  /** Featured cases only: the face of the case. */
+  problem?: string;
+  outcome?: string;
+  /** Featured cases only: the collapsed back of the case. */
+  details?: ProjectDetail[];
   technologies: string[];
   url?: string;
-  image?: string;
-  note?: string;
-  status: string;
+  /** Short line used in the hero proof band. */
+  proof?: string;
+  /** Slug of a product this work integrates with; drawn as overlapping marks. */
+  integratesWith?: string;
 }
 
 export interface Experience {
@@ -56,69 +76,63 @@ export interface PortfolioContent {
   };
   navigation: NavigationItem[];
   hero: {
-    eyebrow: string;
-    title: string;
-    accent: string;
-    description: string;
-    location: string;
+    role: string;
+    focus: string;
+    value: string;
+    stack: string[];
+    stackLabel: string;
     availability: string;
-    primaryCta: string;
-    secondaryCta: string;
-  };
-  overview: {
-    eyebrow: string;
-    title: string;
-    description: string;
-    metrics: Array<{ value: string; label: string }>;
+    location: string;
+    projectsCta: string;
+    proofTitle: string;
+    portraitAlt: string;
   };
   projects: {
-    eyebrow: string;
     title: string;
     description: string;
-    viewProject: string;
-    offlineLabel: string;
+    problemLabel: string;
+    outcomeLabel: string;
+    detailsLabel: string;
+    stackLabel: string;
+    visitLabel: string;
+    privateLabel: string;
+    screenshotAlt: string;
+    clientsTitle: string;
+    academicTitle: string;
+    integrationLabel: string;
     items: Project[];
   };
   experience: {
-    eyebrow: string;
     title: string;
     items: Experience[];
   };
-  skills: {
-    eyebrow: string;
-    title: string;
-    description: string;
-    items: SkillGroup[];
-  };
-  architecture: {
-    eyebrow: string;
-    title: string;
-    description: string;
-    principles: Array<{ title: string; description: string }>;
-    flow: string[];
-  };
   education: {
-    eyebrow: string;
     title: string;
     items: EducationItem[];
   };
   contact: {
-    eyebrow: string;
     title: string;
     description: string;
     emailAction: string;
     copyAction: string;
     copied: string;
+    copyFailed: string;
   };
   ui: {
     menu: string;
-    close: string;
     theme: string;
     command: string;
+    commandShort: string;
     commandPlaceholder: string;
     noResults: string;
-    backToTop: string;
+    navigate: string;
+    appearance: string;
+    language: string;
+    externalProfile: string;
     skipToContent: string;
+    primaryNavigation: string;
+    socialLinks: string;
+    home: string;
     footer: string;
   };
 }

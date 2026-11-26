@@ -17,17 +17,12 @@
     "prepare": "cd .. && node curriculo/node_modules/husky/bin.js curriculo/.husky"
   },
   "dependencies": {
-    "@astrojs/react": "^6.0.2",
     "@astrojs/sitemap": "^3.4.1",
-    "astro": "^7.1.5",
-    "react": "^19.1.1",
-    "react-dom": "^19.1.1"
+    "astro": "^7.1.5"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.4",
     "@playwright/test": "^1.54.1",
-    "@types/react": "^19.1.9",
-    "@types/react-dom": "^19.1.7",
     "eslint": "^10.8.0",
     "eslint-plugin-astro": "^3.0.1",
     "husky": "^9.1.7",

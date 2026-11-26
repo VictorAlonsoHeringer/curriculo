@@ -8,9 +8,10 @@ interface Props {
   locale: Locale;
   title: string;
   description: string;
+  jobTitle: string;
 }
 
-const { locale, title, description } = Astro.props;
+const { locale, title, description, jobTitle } = Astro.props;
 const base = import.meta.env.BASE_URL;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const alternatePath = locale === 'pt' ? `${base}en/` : base;
@@ -20,7 +21,7 @@ const jsonLd = {
   '@context': 'https://schema.org',
   '@type': 'Person',
   name: profile.fullName,
-  jobTitle: profile.role,
+  jobTitle,
   address: {
     '@type': 'PostalAddress',
     addressLocality: profile.location.city,
@@ -38,21 +39,32 @@ const jsonLd = {
 ---
 
 <!doctype html>
-<html lang={locale === 'pt' ? 'pt-BR' : 'en'} data-theme="dark">
+<html lang={locale === 'pt' ? 'pt-BR' : 'en'} data-theme="light">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="generator" content={Astro.generator} />
     <meta name="description" content={description} />
-    <meta name="theme-color" content="#080b12" />
-    <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" content="#f4f5f7" data-theme-color />
+    <meta name="color-scheme" content="light dark" />
     <link rel="canonical" href={canonical} />
     <link rel="alternate" hreflang={alternateLocale} href={new URL(alternatePath, Astro.site)} />
     <link rel="alternate" hreflang="x-default" href={new URL(base, Astro.site)} />
     <link rel="icon" type="image/svg+xml" href={`${base}favicon.svg`} />
     <link rel="manifest" href={`${base}manifest.webmanifest`} />
+    <link
+      rel="preload"
+      href={`${base}fonts/archivo-latin-var.woff2`}
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <style
+      is:inline
+      set:html={`@font-face{font-family:'Archivo';font-style:normal;font-weight:400 800;font-stretch:100% 125%;font-display:swap;src:url(${base}fonts/archivo-latin-var.woff2) format('woff2')}`}
+    ></style>
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content={profile.displayName} />
+    <meta property="og:site_name" content={profile.fullName} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
@@ -65,9 +77,17 @@ const jsonLd = {
     <script is:inline type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
     <script is:inline>
       (() => {
-        const stored = localStorage.getItem('portfolio-theme');
-        const preferred = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
-        document.documentElement.dataset.theme = stored || preferred;
+        let stored = null;
+        try {
+          stored = localStorage.getItem('portfolio-theme');
+        } catch {}
+        const preferred = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        const theme = stored === 'dark' || stored === 'light' ? stored : preferred;
+        document.documentElement.dataset.theme = theme;
+        document.documentElement.dataset.js = '';
+        document
+          .querySelector('[data-theme-color]')
+          ?.setAttribute('content', theme === 'dark' ? '#0e0f12' : '#f4f5f7');
       })();
     </script>
     <title>{title}</title>
@@ -76,17 +96,16 @@ const jsonLd = {
     <slot />
     <script>
       const root = document.documentElement;
-      const progress = document.querySelector<HTMLElement>('[data-scroll-progress]');
-      const backToTop = document.querySelector<HTMLButtonElement>('[data-back-to-top]');
-      const menuButton = document.querySelector<HTMLButtonElement>('[data-menu-toggle]');
-      const navigation = document.querySelector<HTMLElement>('[data-navigation]');
+      const themeColor = document.querySelector('[data-theme-color]');
 
       const setTheme = (theme: 'light' | 'dark') => {
         root.dataset.theme = theme;
-        localStorage.setItem('portfolio-theme', theme);
-        document
-          .querySelectorAll<HTMLElement>('[data-theme-label]')
-          .forEach((label) => (label.textContent = theme === 'dark' ? 'Light' : 'Dark'));
+        themeColor?.setAttribute('content', theme === 'dark' ? '#0e0f12' : '#f4f5f7');
+        try {
+          localStorage.setItem('portfolio-theme', theme);
+        } catch {
+          // Storage can be blocked (private mode); the theme still applies for this visit.
+        }
       };
 
       const toggleTheme = () => setTheme(root.dataset.theme === 'dark' ? 'light' : 'dark');
@@ -95,53 +114,41 @@ const jsonLd = {
         .forEach((button) => button.addEventListener('click', toggleTheme));
       window.addEventListener('portfolio:toggle-theme', toggleTheme);
 
-      const updateScroll = () => {
-        const available = document.documentElement.scrollHeight - innerHeight;
-        const ratio = available > 0 ? scrollY / available : 0;
-        if (progress) progress.style.transform = `scaleX(${ratio})`;
-        backToTop?.classList.toggle('is-visible', scrollY > 700);
+      const menuButton = document.querySelector<HTMLButtonElement>('[data-menu-toggle]');
+      const navigation = document.querySelector<HTMLElement>('[data-navigation]');
+      const setMenu = (open: boolean) => {
+        menuButton?.setAttribute('aria-expanded', String(open));
+        navigation?.toggleAttribute('data-open', open);
       };
-
-      addEventListener('scroll', updateScroll, { passive: true });
-      updateScroll();
-
-      backToTop?.addEventListener('click', () => scrollTo({ top: 0, behavior: 'smooth' }));
-      menuButton?.addEventListener('click', () => {
-        const expanded = menuButton.getAttribute('aria-expanded') === 'true';
-        menuButton.setAttribute('aria-expanded', String(!expanded));
-        navigation?.toggleAttribute('data-open', !expanded);
+      menuButton?.addEventListener('click', () =>
+        setMenu(menuButton.getAttribute('aria-expanded') !== 'true'),
+      );
+      navigation
+        ?.querySelectorAll('a')
+        .forEach((link) => link.addEventListener('click', () => setMenu(false)));
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && menuButton?.getAttribute('aria-expanded') === 'true') {
+          setMenu(false);
+          menuButton.focus();
+        }
       });
-      navigation?.querySelectorAll('a').forEach((link) =>
-        link.addEventListener('click', () => {
-          menuButton?.setAttribute('aria-expanded', 'false');
-          navigation.removeAttribute('data-open');
-        }),
-      );
-
-      const observer = new IntersectionObserver(
-        (entries) => {
-          for (const entry of entries) {
-            if (entry.isIntersecting) {
-              entry.target.classList.add('is-visible');
-              observer.unobserve(entry.target);
-            }
-          }
-        },
-        { rootMargin: '0px 0px -8%', threshold: 0.08 },
-      );
-      document.querySelectorAll('.reveal').forEach((element) => observer.observe(element));
 
       document.querySelectorAll<HTMLButtonElement>('[data-copy-email]').forEach((button) => {
+        const label = button.querySelector<HTMLElement>('[data-copy-label]');
+        const status = document.querySelector<HTMLElement>('[data-copy-status]');
+        const original = label?.textContent ?? '';
         button.addEventListener('click', async () => {
           const email = button.dataset.email;
           if (!email) return;
-          await navigator.clipboard.writeText(email);
-          const original = button.textContent;
-          button.textContent = button.dataset.copied || 'Copied';
-          button.dataset.state = 'copied';
+          try {
+            await navigator.clipboard.writeText(email);
+            if (label) label.textContent = button.dataset.copied ?? original;
+            if (status) status.textContent = button.dataset.copied ?? '';
+          } catch {
+            if (status) status.textContent = button.dataset.failed ?? '';
+          }
           window.setTimeout(() => {
-            button.textContent = original;
-            delete button.dataset.state;
+            if (label) label.textContent = original;
           }, 1800);
         });
       });
