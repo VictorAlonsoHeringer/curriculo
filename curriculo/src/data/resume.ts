@@ -178,11 +178,11 @@ const experienceByLocale: Record<PortfolioContent['locale'], Experience[]> = {
       role: 'Full Stack Software Developer',
       period: 'Apr 2023 — Present',
       description:
-        'Developing and maintaining a production management system focused on business rules, backend services, and data persistence.',
+        'Maintaining and evolving a production management system built on a legacy PHP MVC architecture, implementing business rules and database-integrated features.',
       highlights: [
-        'Develop and maintain system modules integrating business rules, a PHP backend, and SQL Server.',
-        'Evolve features in an established codebase through incremental delivery and version control.',
-        'Integrate data persistence and web interfaces to support the system’s operational workflows.',
+        'Developing backend features and data-access logic with PHP and SQL Server for business modules.',
+        'Contributing to legacy-system modernization and persistence-layer improvements.',
+        'Refactoring incrementally and validating changes while preserving existing workflows and behavior.',
       ],
       technologies: ['PHP', 'SQL', 'SQL Server', 'JavaScript', 'HTML', 'CSS'],
     },

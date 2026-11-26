@@ -256,11 +256,11 @@ export const pt: PortfolioContent = {
         role: 'Desenvolvimento de software',
         period: 'Desde abril de 2023',
         description:
-          'Desenvolvimento e manutenção de um sistema de gestão em produção, atuando entre regras de negócio, banco de dados e interface.',
+          'Mantenho e evoluo um sistema de gestão em produção baseado em uma arquitetura MVC legada em PHP, implementando regras de negócio e funcionalidades integradas ao banco de dados.',
         highlights: [
-          'Manutenção e evolução de funcionalidades em um sistema existente.',
-          'Integração entre backend, SQL Server e experiências web.',
-          'Colaboração com controle de versão e entrega incremental.',
+          'Desenvolvimento de funcionalidades backend e lógica de acesso a dados com PHP e SQL Server para módulos empresariais.',
+          'Contribuição para a modernização do legado e a evolução da arquitetura de persistência.',
+          'Refatorações incrementais e validações técnicas, preservando os fluxos e o comportamento do sistema.',
         ],
         technologies: ['PHP', 'SQL Server', 'JavaScript', 'HTML', 'CSS'],
       },
@@ -272,8 +272,7 @@ export const pt: PortfolioContent = {
       {
         title: 'MBA em Data Science e Analytics',
         institution: 'ESALQ · Universidade de São Paulo',
-        // TODO(victor): MBA period (start — expected end).
-        period: '',
+        period: 'Em andamento',
         description:
           'Pós-graduação voltada à aplicação de dados, analytics e tomada de decisão em contextos de negócio.',
         category: 'degree',
@@ -492,11 +491,11 @@ export const en: PortfolioContent = {
         role: 'Software development',
         period: 'Since April 2023',
         description:
-          'Developing and maintaining a production management system across business rules, databases, and interface.',
+          'Maintaining and evolving a production management system built on a legacy PHP MVC architecture, implementing business rules and database-integrated features.',
         highlights: [
-          'Maintaining and evolving features in an established system.',
-          'Integrating backend services, SQL Server, and web experiences.',
-          'Collaborating through version control and incremental delivery.',
+          'Developing backend features and data-access logic with PHP and SQL Server for business modules.',
+          'Contributing to legacy-system modernization and persistence-layer improvements.',
+          'Refactoring incrementally and validating changes while preserving existing system workflows and behavior.',
         ],
         technologies: ['PHP', 'SQL Server', 'JavaScript', 'HTML', 'CSS'],
       },
@@ -508,8 +507,7 @@ export const en: PortfolioContent = {
       {
         title: 'MBA in Data Science and Analytics',
         institution: 'ESALQ · University of São Paulo',
-        // TODO(victor): MBA period (start — expected end).
-        period: '',
+        period: 'In progress',
         description:
           'Graduate program focused on applying data, analytics, and decision-making in business contexts.',
         category: 'degree',
