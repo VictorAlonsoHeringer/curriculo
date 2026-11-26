@@ -468,11 +468,9 @@
     flex: 1;
     grid-template-rows: auto 1fr auto;
     grid-template-areas:
-      'id id'
-      'title portrait'
-      'foot foot';
-    grid-template-columns: minmax(0, 1fr) auto;
-    column-gap: 3rem;
+      'id'
+      'title'
+      'foot';
     padding-block: clamp(1.5rem, 4vh, 2.5rem) clamp(2rem, 5vh, 3rem);
   }
 
@@ -499,23 +497,12 @@
     font-weight: 600;
   }
 
-  .hero-portrait {
-    grid-area: portrait;
-    align-self: end;
-    justify-self: end;
-    margin-bottom: clamp(1.5rem, 3.5vh, 2.25rem);
-    width: 8rem;
-    height: 8rem;
-    object-fit: cover;
-    background: var(--surface-2);
-  }
-
   .hero-title {
     grid-area: title;
     align-self: center;
     margin-block: clamp(1.25rem, 3vh, 2rem) clamp(1.5rem, 3.5vh, 2.25rem);
-    /* 6rem: at 1440 "Software Full Stack" already fills the column beside the portrait; larger wraps to a 4th line. */
-    font-size: clamp(2.25rem, 0.75rem + 6.2vw, 6rem);
+    /* Full measure: 7rem keeps "Software Full Stack" on one line inside the 80rem container. */
+    font-size: clamp(2.25rem, 0.5rem + 7.2vw, 7rem);
     font-stretch: 112%;
     font-weight: 780;
     letter-spacing: -0.025em;
@@ -703,6 +690,7 @@
   .case-media img,
   .case-plate {
     width: 100%;
+    height: auto;
     aspect-ratio: 16 / 10;
     object-fit: cover;
     object-position: top left;
@@ -927,6 +915,40 @@
     border-bottom: 1px solid var(--rule);
   }
 
+  /* Client work: three plates with the delivered site, same flat frame as the cases. */
+  .client-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2.5rem 2rem;
+  }
+
+  .client-card {
+    display: grid;
+    align-content: start;
+    gap: 0.75rem;
+  }
+
+  .client-media {
+    margin-bottom: 0.5rem;
+    border: 1px solid var(--rule);
+    background: var(--surface-2);
+  }
+
+  .client-media img,
+  .client-media .case-plate {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+    object-position: top left;
+  }
+
+  .client-card .work-link {
+    justify-self: start;
+    margin-top: 0;
+  }
+
   .work-row {
     display: grid;
     grid-template-columns: 2rem minmax(10rem, 16rem) minmax(0, 1fr) auto;
@@ -1053,6 +1075,22 @@
     padding-block: clamp(4rem, 10vw, 8rem);
     background: var(--accent);
     color: var(--on-accent);
+  }
+
+  /* The person behind the work, met where the conversation starts. */
+  .contact-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 1.5rem 3rem;
+  }
+
+  .contact-portrait {
+    width: clamp(9rem, 4rem + 12vw, 17rem);
+    height: auto;
+    aspect-ratio: 1;
+    object-fit: cover;
+    background: rgb(255 255 255 / 0.12);
   }
 
   .contact h2 {
@@ -1241,16 +1279,8 @@
   /* ---------- responsive ---------- */
 
   @media (max-width: 63.99rem) {
-    .hero-grid {
-      grid-template-areas:
-        'id portrait'
-        'title title'
-        'foot foot';
-    }
-
-    .hero-portrait {
-      align-self: start;
-      margin-bottom: 0;
+    .client-grid {
+      grid-template-columns: minmax(0, 1fr);
     }
 
     .hero-foot {
@@ -1297,12 +1327,12 @@
       grid-template-columns: 2rem minmax(0, 1fr);
     }
 
-    .work-summary,
-    .work-link {
+    .work-row .work-summary,
+    .work-row .work-link {
       grid-column: 2;
     }
 
-    .work-link {
+    .work-row .work-link {
       margin-top: 0;
     }
   }
@@ -1356,13 +1386,14 @@
       white-space: nowrap;
     }
 
-    .hero-portrait {
-      width: 4.5rem;
-      height: 4.5rem;
+    .contact-head {
+      grid-template-columns: minmax(0, 1fr);
     }
 
-    .hero-grid {
-      column-gap: 1rem;
+    .contact-portrait {
+      grid-row: 1;
+      width: 6rem;
+      height: 6rem;
     }
 
     .hero-id {

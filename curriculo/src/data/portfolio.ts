@@ -47,7 +47,7 @@ const shared = {
   },
   las: {
     slug: 'las-monolith',
-    title: 'League Analysis System',
+    title: 'League Analytics Studio',
     tier: 'featured',
     mark: 'las',
     status: 'development',

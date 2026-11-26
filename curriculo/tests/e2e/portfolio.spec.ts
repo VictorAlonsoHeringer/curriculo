@@ -32,7 +32,7 @@ test('presents the cases, client work and history', async ({ page }) => {
   for (const name of [
     'Héstia',
     'Chronos',
-    'League Analysis System',
+    'League Analytics Studio',
     'GQUIM',
     'Agah Arquitetura',
     'Web Horizon',

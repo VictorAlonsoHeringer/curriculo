@@ -31,7 +31,7 @@ He is the founder-engineer of Web Horizon. He builds and runs his own multi-tena
 - Must keep: light/dark themes, PT/EN switch, ⌘K command palette, résumé export.
 - Content lives in typed data (`curriculo/src/data/`). PT and EN are always updated together.
 - **Role title (confirmed):** PT "Engenheiro de Software Full Stack · foco em backend", EN "Full Stack Software Engineer · backend focus". This applies to both the site and the résumé.
-- **Project order (confirmed):** Héstia (lead) → Chronos → League Analysis System → client work (Agah Arquitetura, GQUIM, Web Horizon site) → Nexus (academic, low emphasis). Chronos replaces Horizon Sales System, which leaves the portfolio.
+- **Project order (confirmed):** Héstia (lead) → Chronos → League Analytics Studio → client work (Agah Arquitetura, GQUIM, Web Horizon site) → Nexus (academic, low emphasis). Chronos replaces Horizon Sales System, which leaves the portfolio.
 - **Content decisions (confirmed 2026-11-26):**
   - Where the brief and the repositories disagree, the repositories win.
   - Remove the generic flow diagram and the non-metric numbers (2023, 5, B2, APIs). Collapse the skill categories into one stack line, shown in the hero and on each case.
@@ -56,7 +56,7 @@ Stacks below were verified in the product repositories under `D:\WebHorizon` (No
 - **Chronos** (https://chronos.webhorizon.com.br). Multi-tenant SaaS for services and appointments (scheduling, public booking page, quotes, work orders, invoices). Modular monolith. Plans Essencial / Profissional / Empresa, billed monthly or yearly. Prices in BRL/USD. Bring-your-own payment gateway, with Stripe implemented first. Separate admin console. SMS confirmation and reminders through the tenant's own Twilio account are already implemented.
   - Stack: TypeScript, Fastify 5, PostgreSQL 16, Prisma 6, pg-boss, React 19 + Vite, Docker + Caddy.
   - No Redis was found in the repo.
-- **League Analysis System:** private, in development, an MBA capstone candidate.
+- **League Analytics Studio:** private, in development, an MBA capstone candidate.
 - **Client work:**
   - Agah Arquitetura (agah.arq.br): React + Vite with prerendering.
   - GQUIM (gquim.com): a landing page for a US landscaping/lighting client, built and published in two days, with hosting, DNS and email managed by Web Horizon. Next.js 16 with a Fastify admin.

@@ -125,19 +125,6 @@ const commands: Command[] = [
             <span class="hero-availability">{hero.availability}</span>
           </p>
         </div>
-        <Image
-          class="hero-portrait"
-          src={profileImage}
-          width={176}
-          height={176}
-          densities={[1, 2]}
-          quality={80}
-          format="webp"
-          alt={hero.portraitAlt}
-          loading="eager"
-          fetchpriority="high"
-        />
-
         <h1 id="hero-title" class="hero-title">
           {hero.role}<span class="sr-only">, </span>
           <span class="hero-focus">{hero.focus}</span>
@@ -312,13 +299,30 @@ const commands: Command[] = [
 
         <div class="work-group">
           <h3>{projects.clientsTitle}</h3>
-          <ul class="work-list">
+          <ul class="client-grid">
             {
               clients.map((project) => {
                 const partner = project.integratesWith ? bySlug(project.integratesWith) : undefined;
+                const shot = screenshotFor(project.slug);
                 return (
-                  <li class="work-row">
-                    <ProductMark name={project.mark} status={project.status} size={32} />
+                  <li class="client-card">
+                    <figure class="client-media">
+                      {shot ? (
+                        <Picture
+                          src={shot}
+                          formats={['avif', 'webp']}
+                          widths={[480, 720, 960]}
+                          sizes="(min-width: 64rem) 30vw, 100vw"
+                          alt={`${projects.screenshotAlt}: ${project.title}`}
+                          loading="lazy"
+                          decoding="async"
+                        />
+                      ) : (
+                        <div class="case-plate case-plate--live">
+                          <ProductMark name={project.mark} status={project.status} size={64} />
+                        </div>
+                      )}
+                    </figure>
                     <div class="work-title">
                       <h4>{project.title}</h4>
                       <p>{project.kind}</p>
@@ -425,8 +429,23 @@ const commands: Command[] = [
 
     <section id={ids.contact} class="contact" aria-labelledby="contact-title">
       <div class="container contact-inner">
-        <h2 id="contact-title">{content.contact.title}</h2>
-        <p class="contact-description">{content.contact.description}</p>
+        <div class="contact-head">
+          <div>
+            <h2 id="contact-title">{content.contact.title}</h2>
+            <p class="contact-description">{content.contact.description}</p>
+          </div>
+          <Image
+            class="contact-portrait"
+            src={profileImage}
+            width={272}
+            height={272}
+            densities={[1, 2]}
+            quality={80}
+            format="webp"
+            alt={hero.portraitAlt}
+            loading="lazy"
+          />
+        </div>
         <div class="contact-actions">
           <ExportResumeButton
             href={resumeHref}
